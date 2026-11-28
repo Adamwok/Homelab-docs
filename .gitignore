@@ -1,0 +1,10 @@
+*.key
+*.pem
+*.env
+*secret*
+*password*
+*credentials*
+*.backup
+*.vma*
+*.xml
+*.cfg

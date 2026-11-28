@@ -1,0 +1,80 @@
+# Konfiguracja Sieci - OPNsense i Switch TP-Link TL-SG108E
+
+## 1. Maszyna wirtualna OPNsense (`VMID 100`, `opnsense-fw`)
+
+### Interfejsy i adresacja
+- **`vtnet0` (`WAN`, mostek `vmbr1`):** adres z sieci domowej (`192.168.1.63`).
+- **`vtnet1` (`LAN`, mostek `vmbr2`):** statyczny adres `10.10.1.1/24` (untagged VLAN 1 - sieć zarządzająca).
+- **Podinterfejsy VLAN na `vtnet1` (`Interfaces -> Devices -> VLAN`):**
+  - `vlan01` (Tag `10`, `LAB_SRVS`): `10.10.10.1/24`
+  - `vlan02` (Tag `20`, `DMZ_PUBLIC`): `10.10.20.1/24`
+  - `vlan03` (Tag `30`, `QUARANTINE`): `10.10.30.1/24`
+- **Proxmox Firewall na VM 100:** wyłączony na obu kartach sieciowych (`net0`, `net1`).
+- **Tailscale:** wtyczka `os-tailscale` została odinstalowana z OPNsense (rolę bramy VPN pełni LXC `101`).
+
+### Ustawienia systemowe dla środowiska wirtualnego
+- **Offloading (`Interfaces -> Settings`):** zaznaczono wszystkie trzy opcje wyłączające sprzętowe odciążanie:
+  - `Disable hardware checksum offload` (CRC)
+  - `Disable hardware TCP segmentation offload` (TSO)
+  - `Disable hardware large receive offload` (LRO)
+- **Routing zwrotny WAN (`Firewall -> Settings -> Advanced`):** zaznaczono `Disable reply-to` (`Disable reply-to on WAN rules`), aby zapewnić stabilną komunikację SSH z podsieci `192.168.1.0/24`.
+
+---
+
+## 2. Usługi DNS i DHCP w OPNsense
+
+### Unbound DNS (`Services -> Unbound DNS -> General`)
+- Docelowo aktywny jako główny resolver DNS na porcie **53** dla wszystkich interfejsów VLAN.
+
+### Dnsmasq DHCP (`Services -> Dnsmasq DNS & DHCP`)
+- Wykorzystywany wyłącznie jako serwer DHCP dla sieci VLAN (usługa **Kea DHCP** pozostaje wyłączona, aby uniknąć konfliktu na porcie UDP 67).
+- **Listen Port (DNS):** ustawiony na **`0`** (brak konfliktu z Unbound DNS).
+- **Aktywne pule DHCP:**
+  - `LAB_SRVS` (VLAN 10): `10.10.10.100` - `10.10.10.200`
+  - `DMZ_PUBLIC` (VLAN 20): `10.10.20.100` - `10.10.20.200`
+  - `QUARANTINE` (VLAN 30): `10.10.30.100` - `10.10.30.200`
+
+---
+
+## 3. Reguły zapory sieciowej i izolacja
+
+### Zestaw reguł na interfejsach `LAB_SRVS`, `DMZ_PUBLIC` oraz `QUARANTINE`
+Reguły przetwarzane od góry w następującej kolejności:
+
+| Kolejność | Akcja | Protokół | Źródło | Cel | Port docelowy | Opis |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1** | `Pass` | `TCP/UDP` | `<VLAN> network` | `This Firewall` | `53` (`domain`) | Dostęp klientów do lokalnego resolvera DNS w OPNsense |
+| **2** | `Block` | `any` | `<VLAN> network` | `RFC1918_Private` | `any` | Całkowita izolacja między VLAN-ami, od sieci LAN (`10.10.1.0/24`) i WAN (`192.168.1.0/24`) |
+| **3** | `Pass` | `any` | `<VLAN> network` | `any` | `any` | Zezwolenie na wyjście do internetu |
+
+---
+
+## 4. Konfiguracja switcha TP-Link TL-SG108E (`http://10.10.1.2`)
+
+Włączono tryb **802.1Q VLAN** oraz zapisano konfigurację w pamięci trwałej (`System -> Save Config`).
+
+### Tablica VLAN 802.1Q
+
+| VLAN ID | Nazwa | Porty Tagged (Trunk) | Porty Untagged (Access) |
+| :--- | :--- | :--- | :--- |
+| **1** | `Default` (Mgmt) | - | `1`, `8` |
+| **10** | `LAB_SRVS` | `1` | `2`, `3` |
+| **20** | `DMZ_PUBLIC` | `1` | `4`, `5` |
+| **30** | `QUARANTINE` | `1` | `6`, `7` |
+
+### Przypisanie portów fizycznych i PVID (`802.1Q PVID Setting`)
+
+| Port | Tryb | PVID | Przeznaczenie |
+| :--- | :--- | :--- | :--- |
+| **Port 1** | Trunk | `1` | Uplink do Proxmox VE (`nic2` / `vmbr2`) - Untagged VLAN 1, Tagged VLAN 10, 20, 30 |
+| **Port 2-3** | Access | `10` | Urządzenia fizyczne w sieci `LAB_SRVS` (`10.10.10.0/24`) |
+| **Port 4-5** | Access | `20` | Urządzenia fizyczne w sieci `DMZ_PUBLIC` (`10.10.20.0/24`) |
+| **Port 6-7** | Access | `30` | Urządzenia fizyczne w sieci `QUARANTINE` (`10.10.30.0/24`) |
+| **Port 8** | Access | `1` | Awaryjny port zarządzający (`10.10.1.0/24`) |
+
+---
+
+## 5. Kopie zapasowe stanu bazowego
+- **Proxmox Snapshot (`VM 100`):** wykonano migawkę dysku (bez RAM) dla czystego punktu przywracania.
+- **OPNsense:** eksport konfiguracji XML (`System -> Configuration -> Backups`).
+- **Switch TP-Link:** zapis konfiguracji (`System -> Save Config`) oraz kopia lokalna (`Backup Config`).
