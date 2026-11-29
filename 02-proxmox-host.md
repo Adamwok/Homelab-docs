@@ -1,6 +1,7 @@
 # Konfiguracja Hosta Proxmox VE
 
 ## 1. Dane podstawowe
+- **Wersja:** Proxmox VE `9.3.1`
 - **Hostname (FQDN):** `pve.lan`
 - **Adres fizyczny (`vmbr0`):** `192.168.1.4/24` (brama `192.168.1.1`, ruch przychodzący zablokowany przez firewall)
 
@@ -33,4 +34,3 @@ Wymuszenie nasłuchu Magic Packet (`wol g`) na `nic0` poprzez pakiet `ethtool`:
 ```text
 iface nic0 inet manual
     post-up /sbin/ethtool -s nic0 wol g
-```
