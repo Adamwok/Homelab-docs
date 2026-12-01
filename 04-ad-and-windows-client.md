@@ -19,7 +19,7 @@
   - `OU=CorpAdmins,DC=soclab,DC=local`
 - **Konta domenowe:**
   - `j.kowalski` (`CorpUsers`, `Domain Users`) - standardowe konto użytkownika stacji roboczej.
-  - `adm.wsparcie` (`CorpAdmins`, `Domain Admins`, ustawiony atrybut SPN dla SQL) - konto do scenariuszy eskalacji uprawnień i Kerberoastingu.
+  - `admin.wsparcia` (`CorpAdmins`, `Domain Admins`, ustawiony atrybut SPN dla SQL) - konto do scenariuszy eskalacji uprawnień i Kerberoastingu.
 
 ### Audyt i zasady grupy (`SOC-Audit-Policy`)
 Polityka GPO podpięta pod główny poziom domeny `soclab.local` ze statusem `Enforced`:
