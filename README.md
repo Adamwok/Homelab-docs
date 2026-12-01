@@ -18,7 +18,7 @@
 | **Dysk OS/VM** | Micron NVMe | 256 GB (`local` + `local-lvm`) | System Proxmox VE + VM/LXC |
 | **Switch zarządzalny** | TP-Link TL-SG108E | 8x 1GbE (802.1Q VLAN) | Zarządzanie: `http://10.10.1.2` (VLAN 1) |
 | **Router / Firewall** | OPNsense (VM `100`) | VirtIO (`vtnet0`, `vtnet1`) | Router-on-a-stick, izolacja VLAN-ów, DNS/DHCP |
-| **Jump Host / VPN** | `jump-host` (LXC `101`) | Debian 13, 1 vCPU, 512 MB RAM, 4 GB | Tailscale Subnet Router (`10.10.1.0/24`) + Tailscale SSH |
+| **Jump Host / VPN** | `jump-host` (LXC `101`) | Debian 13, 1 vCPU, 512 MB RAM, 4 GB | Tailscale Subnet Router (`10.10.1.0/24` `10.10.10.0/24` `10.10.20.0/24` `10.10.30.0/24`) + Tailscale SSH |
 | **SIEM** | `wazuh-siem` (VM `110`) | VLAN 10 (`10.10.10.10`) | Wazuh `4.9.2` |
 | **Kontroler domeny** | `win-dc01` (VM `111`) | 4 vCPU, 4 GB RAM, 50 GB, VLAN 10 (`10.10.10.20`) | Active Directory (`soclab.local`), DNS, GPO `SOC-Audit-Policy` |
 | **Stacja robocza** | `win-client01` (VM `112`) | 2 vCPU, 4 GB RAM, 64 GB, VLAN 10 (`10.10.10.30`) | Windows 11 Pro w domenie `soclab.local`, Wazuh Agent, Sysmon |
