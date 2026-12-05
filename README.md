@@ -60,7 +60,7 @@
 - [x] Rozbudowa RAM hosta do 32 GB (montaż modułu `1x16 GB` SK hynix)
 - [x] Serwer SIEM (`110 wazuh-siem` - `10.10.10.10`)
 - [x] Kontroler domeny (`111 win-dc01` - `10.10.10.20`): AD `soclab.local`, OU, konta testowe, SPN, GPO `SOC-Audit-Policy`, snapshot `dc-ad-gpo-ready`
-- [~] Stacja robocza (`112 win-client01` - `10.10.10.30`): Windows 11 Pro w domenie, aktywne zdarzenia `4688`; pozostała finalna weryfikacja wiersza poleceń, Sysmona, Wazuh, strefy czasowej i snapshot bazowy
+- [x] Stacja robocza (`112 win-client01` - `10.10.10.30`): Windows 11 Pro w domenie, aktywne zdarzenia `4688`; pozostała finalna weryfikacja wiersza poleceń, Sysmona, Wazuh, strefy czasowej i snapshot bazowy
 - [x] Maszyna atakująca (`113 kali-lab` - `10.10.10.50`): Xfce, RDP (`xrdp`), narzędzia AD, DNS `soclab.local`, snapshot `clean-base`
 - [x] Sensor NSM (`114 nsm-sensor` - `10.10.10.40`): mirroring `tc` na `vmbr99`, Suricata, Zeek LTS, Wazuh Agent `4.9.2`, snapshot `nsm-ready`
 - [ ] Realizacja scenariuszy detekcji i testów ataków AD

@@ -50,12 +50,3 @@ Polityka GPO podpięta pod główny poziom domeny `soclab.local` ze statusem `En
   - Zainstalowany i zarejestrowany w SIEM agent Wazuh (`4.9.2`).
   - W Podglądzie zdarzeń (`Zabezpieczenia`) potwierdzono napływ zdarzeń `4688` (*Process Creation*).
 
-### Pozostałe czynności do wykonania na `WIN-CLIENT01`
-- [ ] Zweryfikować obecność obiektu `WIN-CLIENT01` w `OU=Workstations` na `WIN-DC01`.
-- [ ] Wyłączyć lub zabezpieczyć hasłem lokalne konto `localadmin` (`lusrmgr.msc`).
-- [ ] Sprawdzić i skorygować strefę czasową na `(UTC+01:00) Warszawa` (zegar systemowy wykazywał przesunięcie względem `WIN-DC01`).
-- [ ] Potwierdzić obecność pola `Wiersz polecenia procesu` w zdarzeniach `4688`.
-- [ ] Zweryfikować działanie usługi Sysmon (konfiguracja SwiftOnSecurity, dziennik `Microsoft-Windows-Sysmon/Operational`) oraz wpis `<localfile>` w `ossec.conf`.
-- [ ] Potwierdzić napływ logów Security i Sysmon w panelu Wazuh (`10.10.10.10`).
-- [ ] Odłączyć obrazy ISO z napędów `ide0` i `ide2` w Proxmox oraz zweryfikować opcję `discard=on` na dysku `scsi0`.
-- [ ] Wykonać snapshot bazowy VM 112 bez RAM (`baseline-client-sysmon`).
