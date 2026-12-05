@@ -1,4 +1,4 @@
-# Konfiguracja Sieci - OPNsense i Switch TP-Link TL-SG108E
+Konfiguracja Sieci - OPNsense i Switch TP-Link TL-SG108E
 
 ## 1. Maszyna wirtualna OPNsense (`VMID 100`, `opnsense-fw`)
 
@@ -24,7 +24,7 @@
 ## 2. Usługi DNS i DHCP w OPNsense
 
 ### Unbound DNS (`Services -> Unbound DNS -> General`)
-- Docelowo aktywny jako główny resolver DNS na porcie **53** dla wszystkich interfejsów VLAN.
+- Aktywny jako główny resolver DNS na porcie **53** dla wszystkich interfejsów VLAN.
 
 ### Dnsmasq DHCP (`Services -> Dnsmasq DNS & DHCP`)
 - Wykorzystywany wyłącznie jako serwer DHCP dla sieci LAN i VLAN (usługa **Kea DHCP** pozostaje wyłączona, aby uniknąć konfliktu na porcie UDP 67).
@@ -34,7 +34,9 @@
   - `LAB_SRVS` (VLAN 10): `10.10.10.100` - `10.10.10.200`
   - `DMZ_PUBLIC` (VLAN 20): `10.10.20.100` - `10.10.20.200`
   - `QUARANTINE` (VLAN 30): `10.10.30.100` - `10.10.30.200`
-- **Adresacja hostów w `LAB_SRVS`:** dla stałych maszyn SOC Lab (`wazuh-siem`, `win-dc01`, `win-client01`) stosowana jest ręczna adresacja statyczna wewnątrz systemów operacyjnych (`10.10.10.10` - `.30`, poza zakresem dynamicznym DHCP), bez rezerwacji MAC i bez nadpisywania opcji DNS w Dnsmasq.
+- **Adresacja hostów statycznych:**
+  - `LAB_SRVS` (VLAN 10): ręczna adresacja statyczna w systemach operacyjnych w zakresie `10.10.10.10` - `10.10.10.50` (`wazuh-siem`, `win-dc01`, `win-client01`, `nsm-sensor`, `kali-lab`), poza zakresem dynamicznym DHCP.
+  - `DMZ_PUBLIC` (VLAN 20): statyczny adres `10.10.20.10` dla kontenera `proxy-ts` (`apt-cacher-ng`).
 
 ---
 

@@ -31,11 +31,11 @@
 
 ---
 
-## 3. Pamięć RAM (stan obecny i plan rozbudowy)
+## 3. Pamięć RAM
 
-* **Stan obecny:** 16 GB DDR4 (2x 8 GB) w trybie Single Channel.
+* **Stan obecny:** 32 GB DDR4 w trybie Dual Channel (rozbudowa z 16 GB zrealizowana przez montaż pojedynczego modułu **SK hynix 16 GB DDR4-2400 CL17 2Rx8 UDIMM (`HMA82GU6AFR8N-UH`)** obok dwóch modułów 8 GB).
 * **Usterka sprzętowa:** Gniazdo `DIMM CHB2` na płycie głównej (Fujitsu D3602-A15) nie wykrywa modułów pamięci po czyszczeniu slotu oraz weryfikacji pinów podstawki LGA 1151.
-* **Plan rozbudowy (32 GB, Dual Channel):** Zamówiono pojedynczy moduł **SK hynix 16 GB DDR4-2400 CL17 2Rx8 UDIMM (`HMA82GU6AFR8N-UH`)** zamiast zestawu 2x 8 GB.
+* **Obsadzenie slotów (32 GB, Dual Channel):**
   * `DIMM CHA1`: 8 GB
   * `DIMM CHA3`: 8 GB
   * `DIMM CHB4`: 16 GB

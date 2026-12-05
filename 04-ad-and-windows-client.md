@@ -7,6 +7,8 @@
 | `110` | `wazuh-siem` | `10.10.10.10/24` | Serwer SIEM | Wazuh `4.9.2` |
 | `111` | `win-dc01` | `10.10.10.20/24` | Kontroler domeny (`soclab.local`) + DNS | Windows Server |
 | `112` | `win-client01` | `10.10.10.30/24` | Stacja robocza w domenie | Windows 11 Pro (`pl-pl`, build `26300`) |
+| `113` | `kali-lab` | `10.10.10.50/24` | Maszyna atakująca / testy AD | Kali Linux (Xfce, RDP/SSH) |
+| `114` | `nsm-sensor` | `10.10.10.40/24` | Sensor NSM (Suricata, Zeek, Wazuh Agent) | Ubuntu `26.04.1` LTS |
 
 ---
 
@@ -28,7 +30,7 @@ Polityka GPO podpięta pod główny poziom domeny `soclab.local` ze statusem `En
 - **Advanced Audit Policy Configuration:** granularne logowanie zdarzeń z obszarów *Account Logon* (Kerberos), *Account Management*, *Detailed Tracking* (`4688`), *Logon/Logoff* (`4624`, `4672`), *Policy Change* oraz *Privilege Use*.
 
 ### Weryfikacja i kopia bazowa
-- Potwierdzono rejestrowanie zdarzeń Security na `WIN-DC01`.
+- Potwierdzono rejestrowanie zdarzeń Security na `WIN-DC01` oraz rejestrację agenta Wazuh.
 - Utworzono snapshot VM 111 w Proxmox: `dc-ad-gpo-ready`.
 
 ---
@@ -45,7 +47,7 @@ Polityka GPO podpięta pod główny poziom domeny `soclab.local` ze statusem `En
   - DNS: `10.10.10.20`
 - **Domena:** stacja zmieniona na `WIN-CLIENT01` i dołączona do `soclab.local`; wykonano pierwsze logowanie na konta `soclab\j.kowalski` oraz `soclab\Administrator`.
 - **Telemetria (stan obecny):**
-  - Zainstalowany agent Wazuh (`4.9.2`).
+  - Zainstalowany i zarejestrowany w SIEM agent Wazuh (`4.9.2`).
   - W Podglądzie zdarzeń (`Zabezpieczenia`) potwierdzono napływ zdarzeń `4688` (*Process Creation*).
 
 ### Pozostałe czynności do wykonania na `WIN-CLIENT01`
@@ -54,6 +56,6 @@ Polityka GPO podpięta pod główny poziom domeny `soclab.local` ze statusem `En
 - [ ] Sprawdzić i skorygować strefę czasową na `(UTC+01:00) Warszawa` (zegar systemowy wykazywał przesunięcie względem `WIN-DC01`).
 - [ ] Potwierdzić obecność pola `Wiersz polecenia procesu` w zdarzeniach `4688`.
 - [ ] Zweryfikować działanie usługi Sysmon (konfiguracja SwiftOnSecurity, dziennik `Microsoft-Windows-Sysmon/Operational`) oraz wpis `<localfile>` w `ossec.conf`.
-- [ ] Potwierdzić status `Active` agenta `WIN-CLIENT01` oraz napływ logów Security i Sysmon w panelu Wazuh (`10.10.10.10`).
+- [ ] Potwierdzić napływ logów Security i Sysmon w panelu Wazuh (`10.10.10.10`).
 - [ ] Odłączyć obrazy ISO z napędów `ide0` i `ide2` w Proxmox oraz zweryfikować opcję `discard=on` na dysku `scsi0`.
 - [ ] Wykonać snapshot bazowy VM 112 bez RAM (`baseline-client-sysmon`).

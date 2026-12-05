@@ -3,6 +3,7 @@
 ## 1. Dane podstawowe
 - **Wersja:** Proxmox VE `9.3.1`
 - **Hostname (FQDN):** `pve.lan`
+- **Pamięć RAM:** `32 GB` DDR4
 - **Adres fizyczny (`vmbr0`):** `192.168.1.4/24` (brama `192.168.1.1`, ruch przychodzący zablokowany przez firewall)
 
 ---
@@ -28,6 +29,7 @@
 | `vmbr2` | `nic2` | **Tak** | LAN Trunk - połączenie ze switchem TP-Link TL-SG108E (Port 1) |
 | `vmbr3` | `nic3` | **Tak** | LAB / DMZ - port rezerwowy VLAN |
 | `vmbr4` | `nic4` | **Tak** | Trunk / LACP - port rezerwowy |
+| `vmbr99` | brak (`bridge-ports none`) | Nie | NSM Mirror Sink - izolowany mostek lustrzany dla `nsm-sensor` (`VM 114`) |
 
 ### Wake-on-LAN (`nic0`)
 Wymuszenie nasłuchu Magic Packet (`wol g`) na `nic0` poprzez pakiet `ethtool`:
