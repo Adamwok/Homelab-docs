@@ -20,14 +20,14 @@
 
 ---
 
-## 2. Magazyny danych
+## 2. Magazyny danych i alokacja zasobów
 
-| Dysk | Pojemność | Stan | Konfiguracja w Proxmox |
+| Dysk | Pojemność | Stan | Konfiguracja w Proxmox i przeznaczenie |
 | :--- | :--- | :--- | :--- |
-| **Micron NVMe** (`/dev/nvme0n1`) | 256 GB | Aktywny | `local` (`ext4`) + `local-lvm` (`LVM-Thin`) - System Proxmox VE + dyski VM/LXC |
-| **2x HDD SATA** | 2x 500 GB | Aktywny | `tank-mirror` (ZFS Mirror / RAID 1, ~500 GB) - dane masowe |
-| **1x HDD SATA** | 1000 GB (7200 RPM) | Aktywny | `backups-1tb` (`ext4`, Directory) - kopie zapasowe VZDump, obrazy ISO, szablony |
-| **1x SSD SATA** | 120 GB | Aktywny | `scratch-ssd` - magazyn roboczy / scratch |
+| **Micron NVMe** (`/dev/nvme0n1`) | 256 GB | Aktywny | `local` (`ext4`) + `local-lvm` (`LVM-Thin`, 152.04 GB) - System Proxmox VE + kluczowe VM (`opnsense-fw`, `win-dc01`, `win-client01`) i kontenery LXC |
+| **1x SSD SATA** | 120 GB | Aktywny | `scratch-ssd` (`Directory`) - maszyny wymagające wysokiego IOPS (`wazuh-siem`, `nsm-sensor`) |
+| **2x HDD SATA** | 2x 500 GB | Aktywny | `tank-mirror` (ZFS Mirror / RAID 1, ~500 GB) - maszyny doraźne (`kali-lab`) oraz dane masowe |
+| **1x HDD SATA** | 1000 GB (7200 RPM) | Aktywny | `backups-1tb` (`ext4`, Directory) - pełne kopie zapasowe VZDump (`ZSTD`), obrazy ISO, szablony |
 
 ---
 

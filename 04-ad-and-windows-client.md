@@ -1,18 +1,29 @@
-# Konfiguracja SOC Lab - Active Directory i Stacja Robocza Windows
+# Konfiguracja SOC Lab - Serwer SIEM, Active Directory i Stacja Robocza Windows
 
 ## 1. Hosty w sieci `LAB_SRVS` (VLAN 10 - `10.10.10.0/24`)
 
 | VMID | Hostname | Adres IP | Rola | System / Wersja |
 | :--- | :--- | :--- | :--- | :--- |
-| `110` | `wazuh-siem` | `10.10.10.10/24` | Serwer SIEM | Wazuh `4.9.2` |
-| `111` | `win-dc01` | `10.10.10.20/24` | Kontroler domeny (`soclab.local`) + DNS | Windows Server |
+| `110` | `wazuh-siem` | `10.10.10.10/24` | Serwer SIEM (dysk `50 GiB` na `scratch-ssd`) | Ubuntu + Wazuh `4.9.2` |
+| `111` | `win-dc01` | `10.10.10.20/24` | Kontroler domeny (`soclab.local`) + DNS | Windows Server 2022 |
 | `112` | `win-client01` | `10.10.10.30/24` | Stacja robocza w domenie | Windows 11 Pro (`pl-pl`, build `26300`) |
-| `113` | `kali-lab` | `10.10.10.50/24` | Maszyna atakująca / testy AD | Kali Linux (Xfce, RDP/SSH) |
-| `114` | `nsm-sensor` | `10.10.10.40/24` | Sensor NSM (Suricata, Zeek, Wazuh Agent) | Ubuntu `26.04.1` LTS |
+| `113` | `kali-lab` | `10.10.10.50/24` | Maszyna atakująca / testy AD (dysk `50 GiB` na `tank-mirror`) | Kali Linux (Xfce, RDP/SSH) |
+| `114` | `nsm-sensor` | `10.10.10.40/24` | Sensor NSM (Suricata, Zeek, Wazuh Agent, dysk `40 GiB` na `scratch-ssd`) | Ubuntu `26.04.1` LTS |
 
 ---
 
-## 2. Kontroler domeny (`WIN-DC01`, `10.10.10.20`)
+## 2. Serwer SIEM (`WAZUH-SIEM`, `10.10.10.10`)
+
+### Optymalizacja i zabezpieczenie przed przepełnieniem dysku
+- **Wyłączenie modułu Vulnerability Detection:** w `/var/ossec/etc/ossec.conf` ustawiono `<enabled>no</enabled>` w sekcji `<vulnerability-detection>` oraz wyczyszczono katalog tymczasowy `/var/ossec/queue/vd_updater/tmp` (który przy przerywanych aktualizacjach bazy CTI/CVE potrafił zająć 30 GB).
+- **Monitoring zajętości partycji i katalogu `vd_updater`:**
+  - Dodano katalog `/var/ossec/queue/vd_updater/tmp` do monitorowania integralności plików (`<syscheck>` z opcją `realtime="yes"`), aby natychmiast wykryć ewentualne wznowienie pobierania baz CVE.
+  - W `/var/ossec/etc/rules/local_rules.xml` zdefiniowano własną regułę alarmową (`ID 100531`, poziom `10`) uruchamianą przy zajętości partycji `/` w zakresie `75-89%` (przed wbudowanym progiem blokady zapisu OpenSearch wynoszącym `95%`).
+- **Migracja i zarządzanie blokami dyskowymi:** przeniesiono dysk VM `110` z `local-lvm` na `scratch-ssd` z aktywnymi opcjami `Discard` (`discard=on`) i `SSD emulation` (`ssd=1`).
+
+---
+
+## 3. Kontroler domeny (`WIN-DC01`, `10.10.10.20`)
 
 ### Struktura Active Directory (`soclab.local`)
 - **Jednostki organizacyjne (OU):**
@@ -35,7 +46,7 @@ Polityka GPO podpięta pod główny poziom domeny `soclab.local` ze statusem `En
 
 ---
 
-## 3. Stacja robocza Windows (`WIN-CLIENT01`, `10.10.10.30`)
+## 4. Stacja robocza Windows (`WIN-CLIENT01`, `10.10.10.30`)
 
 ### Instalacja i konfiguracja bazowa
 - **Obraz instalacyjny:** `Windows11_Client_x64_pl-pl_26300_9457.iso` (bez skryptów debloatujących w celu zachowania spójnej telemetrii).
@@ -46,7 +57,18 @@ Polityka GPO podpięta pod główny poziom domeny `soclab.local` ze statusem `En
   - Brama domyślna: `10.10.10.1`
   - DNS: `10.10.10.20`
 - **Domena:** stacja zmieniona na `WIN-CLIENT01` i dołączona do `soclab.local`; wykonano pierwsze logowanie na konta `soclab\j.kowalski` oraz `soclab\Administrator`.
+- **Konfiguracja dysku i czasu:**
+  - Odłączono obrazy ISO z napędów `ide0` i `ide2` w Proxmox.
+  - Zweryfikowano opcje `discard=on` i `ssd=1` na `scsi0` oraz aktywność TRIM w czasie rzeczywistym (`NTFS DisableDeleteNotify = 0`).
+  - Potwierdzono poprawną strefę czasową i synchronizację zegara systemowego.
 - **Telemetria (stan obecny):**
   - Zainstalowany i zarejestrowany w SIEM agent Wazuh (`4.9.2`).
   - W Podglądzie zdarzeń (`Zabezpieczenia`) potwierdzono napływ zdarzeń `4688` (*Process Creation*).
 
+### Pozostałe czynności do wykonania na `WIN-CLIENT01`
+- [ ] Zweryfikować obecność obiektu `WIN-CLIENT01` w `OU=Workstations` na `WIN-DC01`.
+- [ ] Wyłączyć lub zabezpieczyć hasłem lokalne konto `localadmin` (`lusrmgr.msc`).
+- [ ] Potwierdzić obecność pola `Wiersz polecenia procesu` w zdarzeniach `4688`.
+- [ ] Zweryfikować działanie usługi Sysmon (konfiguracja SwiftOnSecurity, dziennik `Microsoft-Windows-Sysmon/Operational`) oraz wpis `<localfile>` w `ossec.conf`.
+- [ ] Potwierdzić napływ logów Security i Sysmon w panelu Wazuh (`10.10.10.10`).
+- [ ] Wykonać snapshot bazowy VM 112 bez RAM (`baseline-client-sysmon`).

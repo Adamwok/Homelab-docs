@@ -3,7 +3,7 @@
 ## 1. Spis dokumentacji
 
 - `01-hardware-bios.md` - konfiguracja BIOS, magazyny danych oraz konfiguracja pamięci RAM (32 GB)
-- `02-proxmox-host.md` - konfiguracja hosta Proxmox VE, mostków sieciowych, WoL oraz mirroringu ruchu (`tc`)
+- `02-proxmox-host.md` - konfiguracja hosta Proxmox VE, mostków sieciowych, WoL, mirroringu ruchu (`tc`) oraz optymalizacji dysków
 - `03-opnsense-and-switch-config.md` - konfiguracja OPNsense, sieci VLAN, Dnsmasq DHCP, firewalla oraz switcha TP-Link
 - `04-ad-and-windows-client.md` - wdrożenie SOC Lab (Wazuh SIEM, Active Directory na `WIN-DC01`, GPO audytowe oraz stacja robocza `WIN-CLIENT01`)
 - `05-kali-and-nsm-sensor.md` - wdrożenie `proxy-ts`, maszyny atakującej `kali-lab` oraz sensora NSM (`nsm-sensor` z Suricata, Zeek i Wazuh Agent)
@@ -16,16 +16,18 @@
 | :--- | :--- | :--- | :--- |
 | **Hypervisor** | Fujitsu Esprimo P958 | Intel Core i5-8600, 32 GB RAM | Proxmox VE `9.3.1` (UEFI, Secure Boot: Disabled, Network Stack: Disabled) |
 | **NIC (PCIe)** | Intel I350-T4 | 4x 1GbE (`nic1`-`nic4`) | Wyłączony PXE w BIOS |
-| **Dysk OS/VM** | Micron NVMe | 256 GB (`local` + `local-lvm`) | System Proxmox VE + VM/LXC |
+| **Dysk OS/VM** | Micron NVMe | 256 GB (`local` + `local-lvm` 152.04 GB) | System Proxmox VE + kluczowe VM (`opnsense-fw`, `win-dc01`, `win-client01`) i LXC |
+| **Dysk SSD Roboczy** | SSD SATA | 120 GB (`scratch-ssd`) | VM wymagające wysokiego IOPS (`wazuh-siem`, `nsm-sensor`) |
+| **Macierz HDD** | 2x HDD SATA | 2x 500 GB (`tank-mirror` ZFS RAID 1) | VM doraźne (`kali-lab`) + dane masowe |
 | **Switch zarządzalny** | TP-Link TL-SG108E | 8x 1GbE (802.1Q VLAN) | Zarządzanie: `http://10.10.1.2` (VLAN 1) |
-| **Router / Firewall** | OPNsense (VM `100`) | VirtIO (`vtnet0`, `vtnet1`) | Router-on-a-stick, izolacja VLAN-ów, DNS/DHCP |
-| **Jump Host / VPN** | `jump-host` (LXC `101`) | Debian 13, 1 vCPU, 512 MB RAM, 4 GB | Tailscale Subnet Router (`10.10.1.0/24`, `10.10.10.0/24`, `10.10.20.0/24`, `10.10.30.0/24`) + Tailscale SSH |
+| **Router / Firewall** | OPNsense (VM `100`) | VirtIO (`vtnet0`, `vtnet1`), 32 GiB (`local-lvm`) | Router-on-a-stick, izolacja VLAN-ów, DNS/DHCP |
+| **Jump Host / VPN** | `jump-host` (LXC `101`) | Debian 13, 1 vCPU, 512 MB RAM, 4 GB | Brama zdalnego dostępu i routingu do podsieci VLAN (`10.10.1.0/24` - `10.10.30.0/24`) |
 | **APT Proxy** | `proxy-ts` (LXC `102`) | VLAN 20 (`10.10.20.10:3142`) | `apt-cacher-ng` z obsługą tuneli HTTPS (`PassThroughPattern: .*`) |
-| **SIEM** | `wazuh-siem` (VM `110`) | VLAN 10 (`10.10.10.10`) | Wazuh `4.9.2` |
-| **Kontroler domeny** | `win-dc01` (VM `111`) | 4 vCPU, 4 GB RAM, 50 GB, VLAN 10 (`10.10.10.20`) | Active Directory (`soclab.local`), DNS, GPO `SOC-Audit-Policy` |
-| **Stacja robocza** | `win-client01` (VM `112`) | 2 vCPU, 4 GB RAM, 64 GB, VLAN 10 (`10.10.10.30`) | Windows 11 Pro w domenie `soclab.local`, Wazuh Agent, Sysmon |
-| **Maszyna atakująca** | `kali-lab` (VM `113`) | VLAN 10 (`10.10.10.50`) | Kali Linux (Xfce, RDP/xrdp), narzędzia AD, snapshot `clean-base` |
-| **Sensor NSM** | `nsm-sensor` (VM `114`) | 2 vCPU, 4 GB RAM, 40 GB (`scratch-ssd`), VLAN 10 (`10.10.10.40`) + `vmbr99` | Ubuntu `26.04.1` LTS, Suricata `8.0.3`, Zeek LTS, Wazuh Agent `4.9.2`, snapshot `nsm-ready` |
+| **SIEM** | `wazuh-siem` (VM `110`) | 4 vCPU, 6 GB RAM, 50 GiB (`scratch-ssd`), VLAN 10 (`10.10.10.10`) | Wazuh `4.9.2`, wyłączone CVE (`vd_updater`), alert FIM + próg dysku 75% |
+| **Kontroler domeny** | `win-dc01` (VM `111`) | 4 vCPU, 4 GB RAM, 50 GiB (`local-lvm`), VLAN 10 (`10.10.10.20`) | Active Directory (`soclab.local`), DNS, GPO `SOC-Audit-Policy` |
+| **Stacja robocza** | `win-client01` (VM `112`) | 2 vCPU, 4 GB RAM, 64 GiB (`local-lvm`), VLAN 10 (`10.10.10.30`) | Windows 11 Pro w domenie `soclab.local`, Wazuh Agent, Sysmon, TRIM (`DisableDeleteNotify = 0`) |
+| **Maszyna atakująca** | `kali-lab` (VM `113`) | 50 GiB (`tank-mirror`), VLAN 10 (`10.10.10.50`) | Kali Linux (Xfce, RDP/xrdp), narzędzia AD, snapshot `clean-base` |
+| **Sensor NSM** | `nsm-sensor` (VM `114`) | 2 vCPU, 4 GB RAM, 40 GiB (`scratch-ssd`), VLAN 10 (`10.10.10.40`) + `vmbr99` | Ubuntu `26.04.1` LTS, Suricata `8.0.3`, Zeek LTS, Wazuh Agent `4.9.2`, snapshot `nsm-ready` |
 | **Sieć nadrzędna (Uplink)** | Brama sieci lokalnej | Podsieć `192.168.1.0/24` | Brama domyślna: `192.168.1.1` |
 
 ---
@@ -56,11 +58,11 @@
 
 ## 5. Status wdrożenia SOC Lab
 
-- [x] Infrastruktura bazowa: Proxmox VE `9.3.1`, OPNsense, switch 802.1Q, `jump-host` (Tailscale), `proxy-ts` (`apt-cacher-ng`)
-- [x] Rozbudowa RAM hosta do 32 GB (montaż modułu `1x16 GB` SK hynix)
-- [x] Serwer SIEM (`110 wazuh-siem` - `10.10.10.10`)
+- [x] Infrastruktura bazowa: Proxmox VE `9.3.1`, OPNsense, switch 802.1Q, `jump-host`, `proxy-ts` (`apt-cacher-ng`)
+- [x] Rozbudowa RAM hosta do 32 GB (montaż modułu `1x16 GB` SK hynix) oraz optymalizacja rozkładu dysków (`local-lvm`, `scratch-ssd`, `tank-mirror`, `Discard`, `ssd=1`)
+- [x] Serwer SIEM (`110 wazuh-siem` - `10.10.10.10`): Wazuh `4.9.2`, migracja na `scratch-ssd`, zabezpieczenie przed przepełnieniem `vd_updater` i monitorowanie zajętości dysku
 - [x] Kontroler domeny (`111 win-dc01` - `10.10.10.20`): AD `soclab.local`, OU, konta testowe, SPN, GPO `SOC-Audit-Policy`, snapshot `dc-ad-gpo-ready`
-- [x] Stacja robocza (`112 win-client01` - `10.10.10.30`): Windows 11 Pro w domenie, aktywne zdarzenia `4688`; pozostała finalna weryfikacja wiersza poleceń, Sysmona, Wazuh, strefy czasowej i snapshot bazowy
-- [x] Maszyna atakująca (`113 kali-lab` - `10.10.10.50`): Xfce, RDP (`xrdp`), narzędzia AD, DNS `soclab.local`, snapshot `clean-base`
-- [x] Sensor NSM (`114 nsm-sensor` - `10.10.10.40`): mirroring `tc` na `vmbr99`, Suricata, Zeek LTS, Wazuh Agent `4.9.2`, snapshot `nsm-ready`
+- [~] Stacja robocza (`112 win-client01` - `10.10.10.30`): Windows 11 Pro w domenie, poprawiona strefa czasowa, odłączone ISO, aktywny TRIM i zdarzenia `4688`; pozostała finalna weryfikacja wiersza poleceń, Sysmona, Wazuh i snapshot bazowy
+- [x] Maszyna atakująca (`113 kali-lab` - `10.10.10.50`): Xfce, RDP (`xrdp`), narzędzia AD, DNS `soclab.local`, dysk na `tank-mirror`, snapshot `clean-base`
+- [x] Sensor NSM (`114 nsm-sensor` - `10.10.10.40`): mirroring `tc` na `vmbr99`, Suricata `8.0.3`, Zeek LTS, Wazuh Agent `4.9.2`, snapshot `nsm-ready`
 - [ ] Realizacja scenariuszy detekcji i testów ataków AD

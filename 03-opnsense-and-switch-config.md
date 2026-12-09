@@ -1,4 +1,4 @@
-Konfiguracja Sieci - OPNsense i Switch TP-Link TL-SG108E
+# Konfiguracja Sieci - OPNsense i Switch TP-Link TL-SG108E
 
 ## 1. Maszyna wirtualna OPNsense (`VMID 100`, `opnsense-fw`)
 
@@ -10,7 +10,7 @@ Konfiguracja Sieci - OPNsense i Switch TP-Link TL-SG108E
   - `vlan02` (Tag `20`, `DMZ_PUBLIC`): `10.10.20.1/24`
   - `vlan03` (Tag `30`, `QUARANTINE`): `10.10.30.1/24`
 - **Proxmox Firewall na VM 100:** wyłączony na obu kartach sieciowych (`net0`, `net1`).
-- **Tailscale:** wtyczka `os-tailscale` została odinstalowana z OPNsense (rolę bramy VPN pełni LXC `101`).
+- **Zdalny dostęp VPN:** wtyczka VPN została odinstalowana z OPNsense; rolę bramy zdalnego dostępu pełni dedykowany kontener LXC `101` (`jump-host`).
 
 ### Ustawienia systemowe dla środowiska wirtualnego
 - **Offloading (`Interfaces -> Settings`):** zaznaczono wszystkie trzy opcje wyłączające sprzętowe odciążanie:

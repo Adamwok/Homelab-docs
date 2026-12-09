@@ -11,12 +11,12 @@
 ## 2. Maszyna atakująca (`VM 113`, `kali-lab`)
 
 ### Konfiguracja systemu i sieci
-- **System:** Kali Linux ze środowiskiem graficznym Xfce, strefa czasowa `Europe/Warsaw`, aktywny `qemu-guest-agent`.
+- **System:** Kali Linux ze środowiskiem graficznym Xfce, strefa czasowa `Europe/Warsaw`, aktywny `qemu-guest-agent`, dysk `50 GiB` przeniesiony na `tank-mirror` w celu odciążenia puli NVMe i `scratch-ssd`.
 - **Sieć (statyczna, VLAN 10):**
   - IP: `10.10.10.50/24`
   - Brama domyślna: `10.10.10.1`
   - DNS: `10.10.10.20` (`soclab.local`)
-- **Dostęp zdalny:** SSH oraz RDP (`xrdp` + `xrdp-sesman`, użytkownik `xrdp` w grupie `ssl-cert`, obsługa sesji z klienta Remmina).
+- **Dostęp zdalny:** SSH oraz RDP (`xrdp` + `xrdp-sesman`, użytkownik `xrdp` w grupie `ssl-cert`).
 
 ### Narzędzia i weryfikacja
 - **Narzędzia pod scenariusze Active Directory:** `netexec`, `evil-winrm`, `impacket-scripts`, `ldap-utils`, `smbclient` oraz rozpakowana lista słów `/usr/share/wordlists/rockyou.txt`.
@@ -51,7 +51,7 @@
 - **Nadzór i rotacja:** zadanie cron w `/etc/cron.d/zeek` uruchamiające `/opt/zeek/bin/zeekctl cron` co 5 minut.
 
 ### Wazuh Agent (`4.9.2`) i wysyłka logów
-- **Instalacja:** `wazuh-agent=4.9.2-1` (zablokowany przed aktualizacją przez `apt-mark hold`), podpięty do managera `10.10.10.10` (ID agenta `003`, status `active` w panelu Wazuh).
+- **Instalacja:** `wazuh-agent=4.9.2-1` (zablokowany przed aktualizacją przez `apt-mark hold`), podpięty do managera `10.10.10.10` (status `active` w panelu Wazuh).
 - **Źródła logów JSON dodane w `/var/ossec/etc/ossec.conf` (`<log_format>json</log_format>`):**
   - `/var/log/suricata/eve.json`
   - `/opt/zeek/logs/current/conn.log`
