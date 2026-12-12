@@ -66,9 +66,9 @@ Polityka GPO podpięta pod główny poziom domeny `soclab.local` ze statusem `En
   - W Podglądzie zdarzeń (`Zabezpieczenia`) potwierdzono napływ zdarzeń `4688` (*Process Creation*).
 
 ### Pozostałe czynności do wykonania na `WIN-CLIENT01`
-- [ ] Zweryfikować obecność obiektu `WIN-CLIENT01` w `OU=Workstations` na `WIN-DC01`.
-- [ ] Wyłączyć lub zabezpieczyć hasłem lokalne konto `localadmin` (`lusrmgr.msc`).
-- [ ] Potwierdzić obecność pola `Wiersz polecenia procesu` w zdarzeniach `4688`.
-- [ ] Zweryfikować działanie usługi Sysmon (konfiguracja SwiftOnSecurity, dziennik `Microsoft-Windows-Sysmon/Operational`) oraz wpis `<localfile>` w `ossec.conf`.
-- [ ] Potwierdzić napływ logów Security i Sysmon w panelu Wazuh (`10.10.10.10`).
-- [ ] Wykonać snapshot bazowy VM 112 bez RAM (`baseline-client-sysmon`).
+- [x] Zweryfikować obecność obiektu `WIN-CLIENT01` w `OU=Workstations` na `WIN-DC01`.
+- [x] Wyłączyć lub zabezpieczyć hasłem lokalne konto `localadmin` (`lusrmgr.msc`).
+- [x] Potwierdzić obecność pola `Wiersz polecenia procesu` w zdarzeniach `4688`.
+- [x] Zweryfikować działanie usługi Sysmon (konfiguracja SwiftOnSecurity, dziennik `Microsoft-Windows-Sysmon/Operational`) oraz wpis `<localfile>` w `ossec.conf`.
+- [x] Potwierdzić napływ logów Security i Sysmon w panelu Wazuh (`10.10.10.10`).
+- [x] Wykonać snapshot bazowy VM 112 bez RAM (`baseline-client-sysmon`).
