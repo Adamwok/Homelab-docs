@@ -56,15 +56,25 @@ flowchart TD
 
 ## 1. Spis dokumentacji
 
-- `01-hardware-bios.md` - konfiguracja BIOS, magazyny danych oraz konfiguracja pamięci RAM (32 GB)
-- `02-proxmox-host.md` - konfiguracja hosta Proxmox VE, mostków sieciowych, WoL, mirroringu ruchu (`tc`) oraz optymalizacji dysków
-- `03-opnsense-and-switch-config.md` - konfiguracja OPNsense, sieci VLAN, Dnsmasq DHCP, firewalla oraz switcha TP-Link
-- `04-ad-and-windows-client.md` - wdrożenie SOC Lab (Wazuh SIEM, Active Directory na `WIN-DC01`, GPO audytowe oraz stacja robocza `WIN-CLIENT01`)
-- `05-kali-and-nsm-sensor.md` - wdrożenie `proxy-ts`, maszyny atakującej `kali-lab` oraz sensora NSM (`nsm-sensor` z Suricata, Zeek i Wazuh Agent)
+| Dokument | Zakres |
+| :--- | :--- |
+| [01-hardware-bios.md](./01-hardware-bios.md) | Konfiguracja BIOS, magazyny danych oraz konfiguracja pamięci RAM (32 GB) |
+| [02-proxmox-host.md](./02-proxmox-host.md) | Konfiguracja hosta Proxmox VE, mostków sieciowych, WoL, mirroringu ruchu (`tc`) oraz optymalizacji dysków |
+| [03-opnsense-and-switch-config.md](./03-opnsense-and-switch-config.md) | Konfiguracja OPNsense, sieci VLAN, Dnsmasq DHCP, firewalla oraz switcha TP-Link |
+| [04-ad-and-windows-client.md](./04-ad-and-windows-client.md) | Wdrożenie SOC Lab (Wazuh SIEM, Active Directory na `WIN-DC01`, GPO audytowe oraz stacja robocza `WIN-CLIENT01`) |
+| [05-kali-and-nsm-sense.md](./05-kali-and-nsm-sense.md) | Wdrożenie `proxy-ts`, maszyny atakującej `kali-lab` oraz sensora NSM (`nsm-sensor` z Suricata, Zeek i Wazuh Agent) |
 
 ---
 
-## 2. Sprzęt i zasoby
+## 2. Testowane incydenty (SOC)
+
+| ID | Raport | Technika MITRE ATT&CK | Źródła detekcji | Werdykt | Data |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **#01** | [Próba ataku Kerberoasting](./incidents/01-kerberoasting-kali/01-kerberoasting-kali.md) | `T1558.003` (Kerberoasting) | Wazuh SIEM (`Event ID 4769`), Suricata IDS (`SID 2019922`) | True Positive (Attempted / Blocked by KDC) | 2026-12-13 |
+
+---
+
+## 3. Sprzęt i zasoby
 
 | Rola | Urządzenie | Specyfikacja | Uwagi |
 | :--- | :--- | :--- | :--- |
@@ -80,13 +90,13 @@ flowchart TD
 | **SIEM** | `wazuh-siem` (VM `110`) | 4 vCPU, 6 GB RAM, 50 GiB (`scratch-ssd`), VLAN 10 (`10.10.10.10`) | Wazuh `4.9.2`, wyłączone CVE (`vd_updater`), alert FIM + próg dysku 75% |
 | **Kontroler domeny** | `win-dc01` (VM `111`) | 4 vCPU, 4 GB RAM, 50 GiB (`local-lvm`), VLAN 10 (`10.10.10.20`) | Active Directory (`soclab.local`), DNS, GPO `SOC-Audit-Policy` |
 | **Stacja robocza** | `win-client01` (VM `112`) | 2 vCPU, 4 GB RAM, 64 GiB (`local-lvm`), VLAN 10 (`10.10.10.30`) | Windows 11 Pro w domenie `soclab.local`, Wazuh Agent, Sysmon, TRIM (`DisableDeleteNotify = 0`) |
-| **Maszyna atakująca** | `kali-lab` (VM `113`) | 50 GiB (`tank-mirror`), VLAN 10 (`10.10.10.50`) | Kali Linux (Xfce, RDP/xrdp), narzędzia AD, snapshot `clean-base` |
+| **Maszyna atakująca** | `kali-lab` (VM `113`) | 50 GiB (`tank-mirror`), VLAN 10 (`10.10.10.50`) | Kali Linux (Xfce, RDP/xrdp), narzędzia AD, snapshot `base-config` |
 | **Sensor NSM** | `nsm-sensor` (VM `114`) | 2 vCPU, 4 GB RAM, 40 GiB (`scratch-ssd`), VLAN 10 (`10.10.10.40`) + `vmbr99` | Ubuntu `26.04.1` LTS, Suricata `8.0.3`, Zeek LTS, Wazuh Agent `4.9.2`, snapshot `nsm-ready` |
 | **Sieć nadrzędna (Uplink)** | Brama sieci lokalnej | Podsieć `192.168.1.0/24` | Brama domyślna: `192.168.1.1` |
 
 ---
 
-## 3. Adresacja fizyczna i interfejsy hosta
+## 4. Adresacja fizyczna i interfejsy hosta
 
 | Urządzenie / Interfejs | Nazwa w OS | Mostek | Adres IP | Funkcja |
 | :--- | :--- | :--- | :--- | :--- |
@@ -99,7 +109,7 @@ flowchart TD
 
 ---
 
-## 4. Segmentacja sieci (VLAN)
+## 5. Segmentacja sieci (VLAN)
 
 | VLAN ID | Nazwa strefy | Podsieć | Brama (OPNsense) | Pula DHCP | Przeznaczenie |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -110,7 +120,7 @@ flowchart TD
 
 ---
 
-## 5. Status wdrożenia SOC Lab
+## 6. Status wdrożenia SOC Lab
 
 - [x] Infrastruktura bazowa: Proxmox VE `9.3.1`, OPNsense, switch 802.1Q, `jump-host`, `proxy-ts` (`apt-cacher-ng`)
 - [x] Rozbudowa RAM hosta do 32 GB (montaż modułu `1x16 GB` SK hynix) oraz optymalizacja rozkładu dysków (`local-lvm`, `scratch-ssd`, `tank-mirror`, `Discard`, `ssd=1`)
