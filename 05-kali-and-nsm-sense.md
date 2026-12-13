@@ -4,7 +4,11 @@
 
 - **Sieć:** VLAN 20 (`DMZ_PUBLIC`), statyczny adres `10.10.20.10`, port `3142`.
 - **Usługa:** `apt-cacher-ng` obsługująca cache pakietów APT dla maszyn laboratoryjnych.
-- **Tunelowanie HTTPS:** w konfiguracji `apt-cacher-ng` ustawiono `PassThroughPattern: .*`, umożliwiając pobieranie kluczy GPG, reguł Suricata (`suricata-update`) oraz paczek z repozytoriów HTTPS (Wazuh, Zeek).
+- **Nasłuch (`BindAddress`):** w `/etc/apt-cacher-ng/zzz-tailscale.conf` skonfigurowano nasłuch na interfejsie Tailscale oraz VLAN 20 (`BindAddress: 100.78.105.3 10.10.20.10`).
+- **Kontrola tunelowania HTTPS (`PassThroughPattern`):** w `/etc/apt-cacher-ng/acng.conf` ograniczono metodę `CONNECT` wyłącznie do jawnej białej listy domen repozytoriów na porcie `443` (uniemożliwiając wykorzystanie `proxy-ts` jako otwartego proxy przez `kali-lab`):
+  ```text
+  PassThroughPattern: ^(packages\.wazuh\.com|rules\.emergingthreats\.net|download\.opensuse\.org|kali\.download|pkgs\.tailscale\.com):443$
+  ```
 
 ---
 
@@ -16,11 +20,15 @@
   - IP: `10.10.10.50/24`
   - Brama domyślna: `10.10.10.1`
   - DNS: `10.10.10.20` (`soclab.local`)
+- **Proxy APT:** skonfigurowano `/etc/apt/apt.conf.d/00proxy` z wpisem `Acquire::http::Proxy "http://10.10.20.10:3142";`, co umożliwia aktualizację pakietów HTTP przez `proxy-ts` przy zachowaniu blokady bezpośredniego wyjścia do Internetu.
 - **Dostęp zdalny:** SSH oraz RDP (`xrdp` + `xrdp-sesman`, użytkownik `xrdp` w grupie `ssl-cert`).
 
 ### Narzędzia i weryfikacja
 - **Narzędzia pod scenariusze Active Directory:** `netexec`, `evil-winrm`, `impacket-scripts`, `ldap-utils`, `smbclient` oraz rozpakowana lista słów `/usr/share/wordlists/rockyou.txt`.
-- **Weryfikacja izolacji:** potwierdzono brak dostępu z VLAN 10 do sieci zarządzającej (`10.10.1.1`) oraz interfejsu hosta Proxmox (`192.168.1.4:8006`).
+- **Weryfikacja izolacji:**
+  - Potwierdzono brak dostępu z VLAN 10 do sieci zarządzającej (`10.10.1.1`) oraz interfejsu hosta Proxmox (`192.168.1.4:8006`).
+  - Potwierdzono blokadę bezpośredniego wyjścia `kali-lab` do Internetu przez OPNsense (`curl -m 5 https://example.com` -> timeout).
+  - Potwierdzono odrzucanie nieautoryzowanego tunelowania HTTPS przez `proxy-ts` (`curl -I -x http://10.10.20.10:3142 https://example.com` -> `403 CONNECT denied`) przy poprawnym działaniu `sudo apt update`.
 - **Kopia bazowa:** wyczyszczono pamięć podręczną APT, odłączono nośnik ISO i utworzono snapshot w Proxmox: `clean-base` (bez RAM).
 
 ---
@@ -45,9 +53,10 @@
 
 ### Zeek LTS (metadane sieciowe JSON)
 - **Wersja i konfiguracja:** `zeek-lts` (`9.0.2`), nasłuch na `ens19`, definicje podsieci w `/opt/zeek/etc/networks.cfg`.
-- **Format i filtrowanie (`/opt/zeek/share/zeek/site/local.zeek`):**
+- **Format, filtrowanie i sumy kontrolne (`/opt/zeek/share/zeek/site/local.zeek`):**
   - Logowanie JSON: `@load policy/tuning/json-logs.zeek`
   - Filtr przechwytu: `redef PacketFilter::default_capture_filter = "not (host 10.10.10.10 and (port 1514 or port 1515))";`
+  - Obsługa ruchu VirtIO z lustra `tc`: `redef ignore_checksums = T;` (zapobiega odrzucaniu pakietów East-West z nieobliczonymi sumami kontrolnymi TX przed analizatorami AD: Kerberos, LDAP, SMB, NTLM).
 - **Nadzór i rotacja:** zadanie cron w `/etc/cron.d/zeek` uruchamiające `/opt/zeek/bin/zeekctl cron` co 5 minut.
 
 ### Wazuh Agent (`4.9.2`) i wysyłka logów
@@ -60,7 +69,13 @@
   - `/opt/zeek/logs/current/ssl.log`
   - `/opt/zeek/logs/current/kerberos.log`
   - `/opt/zeek/logs/current/notice.log`
+  - `/opt/zeek/logs/current/smb_mapping.log`
+  - `/opt/zeek/logs/current/smb_files.log`
+  - `/opt/zeek/logs/current/dce_rpc.log`
+  - `/opt/zeek/logs/current/ntlm.log`
+  - `/opt/zeek/logs/current/ldap.log`
+  - `/opt/zeek/logs/current/ldap_search.log`
 
 ### Weryfikacja i kopia bazowa
-- Potwierdzono status `active` agenta `nsm-sensor` oraz napływ zdarzeń w panelu Wazuh (`Discover`).
+- Potwierdzono status `active` agenta `nsm-sensor` oraz napływ zdarzeń Suricata i Zeek (w tym `ldap_search.log`, `ntlm.log`, `smb_mapping.log` z regułami `100603`, `100605`, `100607`) w panelu Wazuh (`Discover`).
 - Odłączono nośnik ISO w Proxmox i utworzono snapshot bazowy VM 114: `nsm-ready` (bez RAM).

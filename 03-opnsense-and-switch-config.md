@@ -42,7 +42,18 @@
 
 ## 3. Reguły zapory sieciowej i izolacja
 
-### Zestaw reguł na interfejsach `LAB_SRVS`, `DMZ_PUBLIC` oraz `QUARANTINE`
+### Zestaw reguł na interfejsie `LAB_SRVS` (VLAN 10)
+Reguły przetwarzane od góry w następującej kolejności:
+
+| Kolejność | Akcja | Protokół | Źródło | Cel | Port docelowy | Logowanie | Opis |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1** | `Pass` | `TCP/UDP` | `LAB_SRVS network` | `This Firewall` | `53` (`domain`) | Nie | Dostęp klientów VLAN do lokalnego resolvera DNS w OPNsense |
+| **2** | `Pass` | `TCP` | `LAB_SRVS network` | `10.10.20.10/32` | `3142` | Nie | Dostęp do lokalnego cache APT (`proxy-ts`) |
+| **3** | `Block` | `any` | `LAB_SRVS network` | `RFC1918_Private` | `any` | **Tak** | Całkowita izolacja od pozostałych VLAN-ów, sieci LAN (`10.10.1.0/24`) i WAN (`192.168.1.0/24`) |
+| **4** | `Block` | `any` | `10.10.10.50/32` | `any` | `any` | **Tak** | Zablokowanie bezpośredniego ruchu `kali-lab` do Internetu |
+| **5** | `Pass` | `any` | `LAB_SRVS network` | `any` | `any` | Nie | Zezwolenie na wyjście do Internetu dla pozostałych hostów VLAN 10 |
+
+### Zestaw reguł na interfejsach `DMZ_PUBLIC` (VLAN 20) oraz `QUARANTINE` (VLAN 30)
 Reguły przetwarzane od góry w następującej kolejności:
 
 | Kolejność | Akcja | Protokół | Źródło | Cel | Port docelowy | Opis |
@@ -53,7 +64,18 @@ Reguły przetwarzane od góry w następującej kolejności:
 
 ---
 
-## 4. Konfiguracja switcha TP-Link TL-SG108E (`http://10.10.1.2`)
+## 4. Zdalne logowanie (Syslog -> Wazuh SIEM)
+
+Skonfigurowano przekierowanie logów systemowych i zapory w `System -> Settings -> Logging / targets` (`Remote`):
+- **Cel i transport:** `10.10.10.10`, port `514`, protokół `UDP(4)` (`Wazuh SIEM`).
+- **Format:** BSD Syslog (RFC3164, opcja `RFC5424` odznaczona dla pełnej kompatybilności z dekoderami Wazuha); `Suppress duplicate messages` odznaczone.
+- **Poziomy (`Levels`):** `info`, `notice`, `warn`, `error`, `critical`, `alert`, `emergency` (wyłączony poziom `debug`).
+- **Aplikacje (`Applications`):** zawężone m.in. do `audit` (uwierzytelnianie SSH/Web GUI), `filterlog` (zdarzenia zapory) oraz `lighttpd`, co całkowicie wyeliminowało szum generowany przez `devd` oraz `cron`.
+- **Weryfikacja:** potwierdzono czysty strumień `filterlog` w `syslog.log` na `nsm-sensor` oraz indeksowanie zdarzeń z `OPNsense.internal` w Wazuh Discover.
+
+---
+
+## 5. Konfiguracja switcha TP-Link TL-SG108E (`http://10.10.1.2`)
 
 Włączono tryb **802.1Q VLAN** oraz zapisano konfigurację w pamięci trwałej (`System -> Save Config`).
 
@@ -78,7 +100,7 @@ Włączono tryb **802.1Q VLAN** oraz zapisano konfigurację w pamięci trwałej 
 
 ---
 
-## 5. Kopie zapasowe stanu bazowego
+## 6. Kopie zapasowe stanu bazowego
 - **Proxmox Snapshot (`VM 100`):** wykonano migawkę dysku (bez RAM) dla czystego punktu przywracania.
 - **OPNsense:** eksport konfiguracji XML (`System -> Configuration -> Backups`).
 - **Switch TP-Link:** zapis konfiguracji (`System -> Save Config`) oraz kopia lokalna (`Backup Config`).

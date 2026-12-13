@@ -42,7 +42,7 @@ iface nic0 inet manual
 
 ## 4. Mirroring ruchu sieciowego (`tc`) dla NSM
 - Wdrożono skrypt `/usr/local/sbin/nsm-mirror.sh` oraz regułę `udev` `/etc/udev/rules.d/99-nsm-mirror.rules`, automatycznie odtwarzającą lustro po każdym uruchomieniu lub restarcie maszyn wirtualnych.
-- Mirroring obejmuje ruch `ingress` z interfejsów `tap100i1` (OPNsense na `vmbr2`), `tap111i0`, `tap112i0`, `tap113i0` oraz `tap115i0`, kierowany akcją `mirred egress mirror` na interfejs `tap114i1` (mostek `vmbr99`, interfejs `ens19` na `nsm-sensor`).
+- Mirroring obejmuje ruch `ingress` z interfejsów `tap100i1` (OPNsense na `vmbr2`), `tap111i0`, `tap112i0` oraz `tap113i0`, kierowany akcją `mirred egress mirror` na interfejs `tap114i1` (mostek `vmbr99`, interfejs `ens19` na `nsm-sensor`).
 - Zastosowanie wyłącznie kierunku `ingress` przechwytuje ruch East-West (wewnątrz VLAN 10) i North-South (między VLAN/WAN) bez duplikowania pakietów.
 
 ---
