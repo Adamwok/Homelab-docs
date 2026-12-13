@@ -1,5 +1,59 @@
 # Homelab Infrastructure - Fujitsu Esprimo P958
 
+## Architektura sieci
+
+```mermaid
+flowchart TD
+    INET["Internet / Home LAN<br/>192.168.1.0/24 (GW: 192.168.1.1)"]
+
+    subgraph PVE ["Proxmox VE 9.3.1 (pve.lan)"]
+        HOST["Host Mgmt (vmbr0 / nic0)<br/>192.168.1.4/24"]
+        OPN["OPNsense Firewall (VM 100)<br/>WAN: 192.168.1.63 (vmbr1)<br/>LAN Trunk: vmbr2 (802.1Q)"]
+        SW["TP-Link TL-SG108E<br/>Switch 802.1Q (10.10.1.2)"]
+        MIRROR["vmbr99 (NSM Mirror Sink)<br/>tc ingress mirror"]
+
+        subgraph VLAN1 ["VLAN 1 - MGMT (10.10.1.0/24)"]
+            JUMP["jump-host (LXC 101)<br/>10.10.1.10 / Tailscale VPN"]
+        end
+
+        subgraph VLAN10 ["VLAN 10 - LAB_SRVS (10.10.10.0/24, RFC1918 Blocked)"]
+            WAZUH["wazuh-siem (VM 110)<br/>10.10.10.10<br/>Wazuh 4.9.2 SIEM"]
+            DC["win-dc01 (VM 111)<br/>10.10.10.20<br/>AD soclab.local / DNS / GPO"]
+            CLIENT["win-client01 (VM 112)<br/>10.10.10.30<br/>Win11 / Sysmon / Wazuh Agent"]
+            NSM["nsm-sensor (VM 114)<br/>10.10.10.40 (ens18)<br/>Suricata 8.0.3 / Zeek / Wazuh Agent"]
+            KALI["kali-lab (VM 113)<br/>10.10.10.50<br/>Attacker VM"]
+        end
+
+        subgraph VLAN20 ["VLAN 20 - DMZ_PUBLIC (10.10.20.0/24)"]
+            PROXY["proxy-ts (LXC 102)<br/>10.10.20.10:3142<br/>apt-cacher-ng"]
+        end
+
+        subgraph VLAN30 ["VLAN 30 - QUARANTINE (10.10.30.0/24)"]
+            QUAR["Izolowana strefa testowa"]
+        end
+    end
+
+    INET --> HOST
+    INET --> OPN
+    OPN <-->|Trunk 802.1Q| SW
+    OPN --> VLAN1
+    OPN --> VLAN10
+    OPN --> VLAN20
+    OPN --> VLAN30
+
+    DC -.->|Logi Security / Wazuh Agent| WAZUH
+    CLIENT -.->|Logi Security + Sysmon| WAZUH
+    NSM -.->|Suricata eve.json + Zeek JSON| WAZUH
+
+    OPN -.->|tc mirror| MIRROR
+    DC -.->|tc mirror| MIRROR
+    CLIENT -.->|tc mirror| MIRROR
+    KALI -.->|tc mirror| MIRROR
+    MIRROR ==>|ens19 PROMISC| NSM
+```
+
+---
+
 ## 1. Spis dokumentacji
 
 - `01-hardware-bios.md` - konfiguracja BIOS, magazyny danych oraz konfiguracja pamięci RAM (32 GB)
