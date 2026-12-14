@@ -104,3 +104,4 @@ Włączono tryb **802.1Q VLAN** oraz zapisano konfigurację w pamięci trwałej 
 - **Proxmox Snapshot (`VM 100`):** wykonano migawkę dysku (bez RAM) dla czystego punktu przywracania.
 - **OPNsense:** eksport konfiguracji XML (`System -> Configuration -> Backups`).
 - **Switch TP-Link:** zapis konfiguracji (`System -> Save Config`) oraz kopia lokalna (`Backup Config`).
+
