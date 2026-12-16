@@ -9,3 +9,5 @@
 *.xml
 *.cfg
 do_wykonania*
+/Obrazy_iso
+*.iso
